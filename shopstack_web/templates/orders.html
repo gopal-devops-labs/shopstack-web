@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My orders · {{ settings.store_name }}{% endblock %}
+{% block content %}
+<h1>My orders</h1>
+<form method="get" action="/orders" class="search">
+  <label for="email" class="visually-hidden">Email</label>
+  <input id="email" name="email" type="email" value="{{ email }}" placeholder="Email used for your orders" maxlength="254" required>
+  <button type="submit">Find orders</button>
+</form>
+{% if form_error %}<p class="alert" role="alert">{{ form_error }}</p>{% endif %}
+{% if orders is not none %}
+  {% if orders %}
+  <table class="items">
+    <thead><tr><th>Order</th><th>Placed (UTC)</th><th>Status</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td><a href="/orders/{{ o.id }}">#{{ o.id }}</a></td>
+        <td>{{ o.created_at[:19] | replace("T", " ") }}</td>
+        <td>{{ o.status }}</td>
+        <td>{{ o.total | money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No orders found for {{ email }}.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

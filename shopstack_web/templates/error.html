@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ settings.store_name }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <p class="muted">Reference: {{ request_id }}</p>
+  <p><a href="/">Back to products</a></p>
+</section>
+{% endblock %}

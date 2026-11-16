@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.store_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+</head>
+<body>
+  {% if settings.feature_promo_banner %}
+  <div class="banner" role="status">{{ settings.promo_banner_text }}</div>
+  {% endif %}
+  <header class="site-header">
+    <a class="brand" href="/">{{ settings.store_name }}</a>
+    <nav>
+      <a href="/">Products</a>
+      <a href="/orders">My orders</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    {% if settings.show_build_info %}
+    <span>web {{ settings.app_version }} ({{ settings.git_sha[:7] }}) @ {{ web_host }}</span>
+    {% if api_meta %}<span>api {{ api_meta.version or "?" }} @ {{ api_meta.host or "?" }}</span>{% endif %}
+    <span>env: {{ settings.environment }}</span>
+    <span>request: {{ request_id }}</span>
+    {% else %}
+    <span>{{ settings.store_name }}</span>
+    {% endif %}
+  </footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · {{ settings.store_name }}{% endblock %}
+{% block content %}
+<p><a href="/">&larr; All products</a></p>
+<article class="product">
+  <h1>{{ product.name }}</h1>
+  <p class="sku">SKU {{ product.sku }}</p>
+  <p>{{ product.description }}</p>
+  <p class="price">{{ product.price | money }}</p>
+  {% if product.in_stock %}
+  <p class="stock ok">{{ product.stock }} in stock</p>
+  {% else %}
+  <p class="stock out">Out of stock</p>
+  {% endif %}
+</article>
+
+<section class="order-form">
+  <h2>Place an order</h2>
+  {% if form_error %}<p class="alert" role="alert">{{ form_error }}</p>{% endif %}
+  <form method="post" action="/orders">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <label for="quantity">Quantity</label>
+    <input id="quantity" name="quantity" type="number" min="1" max="10" value="1" required>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" value="{{ email }}" maxlength="254" required placeholder="you@example.com">
+    <button type="submit" {% if not product.in_stock %}disabled{% endif %}>Buy now</button>
+  </form>
+</section>
+{% endblock %}

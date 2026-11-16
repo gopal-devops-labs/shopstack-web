@@ -1,0 +1,165 @@
+# shopstack-web
+
+The **web tier (user interface)** of ShopStack, a small three-tier sample store used as the workload for a series of DevOps / DevSecOps / platform-engineering labs. It renders HTML on the server (FastAPI + Jinja2, no JavaScript build) and gets all its data from the API tier over HTTP. It never touches the database.
+
+| Part of ShopStack | Repository |
+| --- | --- |
+| System docs, end-to-end smoke test, run-everything script | [`shopstack`](https://github.com/gopal-devops-labs/shopstack) |
+| API tier (middleware, owns the database) | [`shopstack-api`](https://github.com/gopal-devops-labs/shopstack-api) |
+| **Web tier** (this repo) | `shopstack-web` |
+
+This repo is one independently built, versioned and deployed unit. It doesn't contain or install any API code: it depends only on the API's **HTTP contract**, pinned in [`contract/shopstack-api.openapi.json`](contract/shopstack-api.openapi.json).
+
+> **Scope:** application code, tests and local developer tooling. The Dockerfile arrives here in Project 1. Kubernetes, Helm, Terraform, Ansible and pipelines live in the platform repos.
+
+## Quick start
+
+Prerequisites: macOS or Linux, Python 3.12 or newer (3.13 recommended) and `make`.
+
+```bash
+git clone https://github.com/gopal-devops-labs/shopstack-web.git
+cd shopstack-web
+make setup      # .venv, pinned dependencies, test tools, .env from .env.example
+make test       # 32 tests, about 1 second; no API or database needed
+make run        # serves on :8080, calling the API at API_BASE_URL (default http://localhost:8000)
+```
+
+Without a running API, pages show a friendly "temporarily unavailable" page and the probes stay healthy. That is deliberate (see [design decisions](#design-decisions-and-limits)). To run the whole store, use the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) system repo: `make bootstrap && make run`.
+
+**As a shopper:** the home page lists products (search by name or SKU); open one, enter a quantity (1-10) and an email, and click **Buy now**; **My orders** finds orders by email. Try buying 5 Laptop Stands (only 3 exist): the order is refused and the form keeps what you typed.
+
+## How this repo is tested without the API
+
+```mermaid
+flowchart LR
+    tests["pytest"] --> web["web tier<br/>(real app)"]
+    web -->|"httpx calls"| check["ContractCheckingTransport<br/>checks every request and response"]
+    check --> fake["FakeShopStackApi<br/>(in memory, stateful)"]
+    contract[("contract/<br/>shopstack-api.openapi.json<br/>pinned from an API release")] -.-> check
+    contract -.->|"value rules → 422"| fake
+```
+
+- **The fake API** (`tests/fake_api.py`) behaves like the real one for the five operations this tier uses: same paths, status codes, bodies, headers, stock and order state. Whole user journeys (browse, order, out-of-stock, history) run in about a second.
+- **Every call is checked against the pinned contract** (`tests/conftest.py`). A test fails if the web tier calls a path or method the contract doesn't have, sends a body with wrong field names or types, or if the fake answers with something the real API never would. Without this check a fake slowly drifts from reality and the tests keep passing while production breaks.
+- **Failure behavior** (API down, timing out, returning 500) uses small handlers per test, and these go through the same checks.
+- `tests/test_web_contract.py` covers the contract directly and proves the checks work: a renamed request field, a wrong type, an unknown path and a drifting fake are all caught.
+
+Tried during the split: renaming `price` to `unit_price` in the pinned contract made 11 web tests fail with `'unit_price' is a required property`. That is the early warning you want before such an API release reaches an environment.
+
+### Updating the pinned API contract
+
+```bash
+make update-contract API_CONTRACT=v1.1.0             # from a shopstack-api release tag on GitHub
+make update-contract API_CONTRACT=../shopstack-api   # from a local checkout, before the API is released
+make test                                            # failures = this web release isn't compatible with that API
+```
+
+Commit the updated contract together with any web changes it needs. The file's `info.version` records which API release it came from.
+
+## Repository layout
+
+```text
+shopstack-web/
+├── Makefile                          # make help
+├── pyproject.toml                    # package, direct dependencies, ruff and pytest settings
+├── requirements.txt                  # full pinned dependency tree
+├── requirements-dev.txt              # pytest, ruff, jsonschema
+├── .env.example
+├── contract/shopstack-api.openapi.json   # pinned API contract this release is tested against
+├── scripts/
+│   ├── run_local.sh                  # serve on :8080
+│   ├── smoke_test.py                 # post-deploy smoke test for this service
+│   ├── update_api_contract.sh        # pin a new API contract version
+│   └── lock_requirements.sh
+├── shopstack_web/
+│   ├── main.py                       # FastAPI app: pages, probes
+│   ├── api_client.py                 # HTTP client for the API tier
+│   ├── config.py
+│   ├── observability.py
+│   ├── templates/                    # Jinja2 HTML
+│   └── static/                       # CSS (no JavaScript)
+└── tests/
+    ├── fake_api.py                   # in-memory fake of the API
+    ├── openapi_contract.py           # OpenAPI checker (same file in shopstack-api)
+    ├── conftest.py                   # contract-checked wiring
+    └── test_*.py
+```
+
+## Configuration
+
+Environment variables; any can also come from a file via `NAME_FILE` (the file wins). Invalid values stop the service at startup.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `API_BASE_URL` | `http://localhost:8000` | Where the API is: a Kubernetes Service name, load balancer or VM address. |
+| `API_TIMEOUT_SECONDS` | `3` | Per-call timeout. After it, the user sees a friendly 503 page. |
+| `STORE_NAME` | `ShopStack` | Header and title. |
+| `FEATURE_PROMO_BANNER` | `false` | Feature flag: a banner on every page (canary and A/B demos). |
+| `PROMO_BANNER_TEXT` | `Free shipping ...` | Banner text. |
+| `SHOW_BUILD_INFO` | `true` | Footer shows web version and host, the API version and host that answered, environment and request ID. |
+| `APP_ENV`, `APP_VERSION`, `GIT_SHA`, `BUILD_TIME` | `local`, package version, `unknown` | Shown in `/version`, metrics and logs. |
+| `LOG_LEVEL`, `LOG_FORMAT` | `INFO`, `json` | |
+| `OTEL_ENABLED`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` | `false`, `shopstack-web`, SDK default | Tracing. |
+
+This tier has **no secrets**.
+
+## Operational features
+
+| Endpoint | Purpose | Notes |
+| --- | --- | --- |
+| `GET /healthz` | Liveness | Process is up. |
+| `GET /readyz` | Readiness | Always ready; deliberately does not check the API (see below). |
+| `GET /version` | What is running | Service, version, git SHA, build time, environment, host. |
+| `GET /metrics` | Prometheus | Don't expose through the public ingress. |
+
+- **Headers:** `X-Request-ID`, `X-Served-By`, `X-App-Version`, `Content-Security-Policy` (`default-src 'self'`), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`.
+- **Request IDs:** an incoming `X-Request-ID` is kept or created, forwarded to the API, and shown on error pages as a support reference. One ID ties both tiers' logs together.
+- **Metrics:** `http_requests_total`, `http_request_duration_seconds`, `http_requests_in_flight`, `shopstack_build_info`, plus the dependency view: `shopstack_web_api_calls_total{operation,outcome}` (`ok`, `timeout`, `unreachable`, `server_error`, `client_error`) and `shopstack_web_api_call_duration_seconds{operation}`.
+- **Traces:** with `OTEL_ENABLED=true`, the W3C `traceparent` header is added to API calls, so one trace covers browser request → web → API → SQL.
+- **Feature flag:** `FEATURE_PROMO_BANNER=true`. Deploy a canary with it on and watch the traffic split in the footer.
+
+## Contract for platform projects
+
+| Topic | Value |
+| --- | --- |
+| Install | `pip install -r requirements.txt && pip install --no-deps .` |
+| Start command | `uvicorn --factory shopstack_web.main:create_app --host 0.0.0.0 --port 8080` |
+| Release step | none |
+| Liveness / readiness | `/healthz` / `/readyz` |
+| Metrics | `/metrics` on port 8080 |
+| Logs | JSON on stdout |
+| Secrets | none |
+| Required settings | `API_BASE_URL` |
+| Writable disk | none (read-only root filesystem is fine) |
+| Scaling | Horizontal, stateless |
+| Depends on | `shopstack-api` `/api/v1`, a version compatible with the pinned contract. Deploy the API first. |
+| Post-deploy check | `python scripts/smoke_test.py --url ...` (read-only) |
+
+## Versioning and releases
+
+Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG.md). A web release states which API contract it was tested against (the pinned file's `info.version`). Project 1 adds the pipeline: lint, tests (including contract tests), image build and scan, and publishing.
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| Pages say "Store temporarily unavailable" | The web tier can't reach the API: check `API_BASE_URL`, the API's `/readyz`, and `shopstack_web_api_calls_total` for `timeout` vs `unreachable`. |
+| A test fails with `API contract violations:` | The web tier or the fake no longer matches the pinned contract. Read the listed violation: fix the web code or the fake, not the contract file. |
+| Many tests fail after `make update-contract` | The new API version isn't compatible with this web release. Adapt the web tier, or ask the API team whether the change should have been a new major version. |
+| Port 8080 in use | `WEB_PORT=8081 make run`. |
+
+## Design decisions and limits
+
+- **Readiness ignores the API.** If it checked the API, an API outage would pull every web copy out of the load balancer, and users would get connection errors instead of the friendly page.
+- **No retries in the API client.** Retries belong in one layer (client, gateway or service mesh). Adding them with backoff, for safe requests only, is a good platform exercise.
+- **A fake plus contract checks, not the real API, in unit tests.** The repos stay independent and the tests stay fast. Whether the deployed versions really work together is checked by the end-to-end smoke test in the `shopstack` system repo after each deploy.
+- **Copied, not shared:** `observability.py`, the settings helpers and `tests/openapi_contract.py` are also in `shopstack-api`. A shared package would need a private package feed; for two services the copy is the cheaper coupling.
+
+## Interview talking points
+
+This is lab work. Describe it as a personal lab project, not as job experience.
+
+- **Consumer-side contract testing** without a broker: a pinned, versioned OpenAPI file; a fake that is itself checked against the contract; and how this compares with Pact (consumer-driven contracts with a broker and `can-i-deploy`).
+- **Cascading-failure prevention:** why the web tier's readiness ignores its dependency, timeouts instead of hanging workers, and a friendly degraded page.
+- **Dependency metrics** (`outcome` labels) to tell "API slow" from "API down" from "API rejecting requests".
+- Request-ID and trace-context propagation across services.

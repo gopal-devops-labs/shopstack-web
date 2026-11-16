@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="toolbar">
+  <h1>Products</h1>
+  <form method="get" action="/" class="search">
+    <label for="q" class="visually-hidden">Search products</label>
+    <input id="q" name="q" type="search" value="{{ query }}" placeholder="Search by name or SKU" maxlength="100">
+    <button type="submit">Search</button>
+  </form>
+</section>
+{% if products %}
+<ul class="grid">
+  {% for p in products %}
+  <li class="card">
+    <a href="/products/{{ p.id }}"><h2>{{ p.name }}</h2></a>
+    <p class="sku">{{ p.sku }}</p>
+    <p class="price">{{ p.price | money }}</p>
+    {% if p.in_stock %}
+    <p class="stock ok">{{ p.stock }} in stock</p>
+    {% else %}
+    <p class="stock out">Out of stock</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No products found{% if query %} for "{{ query }}"{% endif %}.</p>
+{% endif %}
+{% endblock %}
