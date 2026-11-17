@@ -2,6 +2,8 @@
 
 The **web tier (user interface)** of ShopStack, a small three-tier sample store used as the workload for a series of DevOps / DevSecOps / platform-engineering labs. It renders HTML on the server (FastAPI + Jinja2, no JavaScript build) and gets all its data from the API tier over HTTP. It never touches the database.
 
+**About this project:** a personal lab project. I set the requirements and made the architecture decisions (see the ADRs in the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) repo), and built it with AI pair-programming (Claude Code). I review, test and run every change myself, and use it as the workload for my DevOps and platform-engineering labs.
+
 | Part of ShopStack | Repository |
 | --- | --- |
 | System docs, end-to-end smoke test, run-everything script | [`shopstack`](https://github.com/gopal-devops-labs/shopstack) |
@@ -154,12 +156,3 @@ Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG
 - **No retries in the API client.** Retries belong in one layer (client, gateway or service mesh). Adding them with backoff, for safe requests only, is a good platform exercise.
 - **A fake plus contract checks, not the real API, in unit tests.** The repos stay independent and the tests stay fast. Whether the deployed versions really work together is checked by the end-to-end smoke test in the `shopstack` system repo after each deploy.
 - **Copied, not shared:** `observability.py`, the settings helpers and `tests/openapi_contract.py` are also in `shopstack-api`. A shared package would need a private package feed; for two services the copy is the cheaper coupling.
-
-## Interview talking points
-
-This is lab work. Describe it as a personal lab project, not as job experience.
-
-- **Consumer-side contract testing** without a broker: a pinned, versioned OpenAPI file; a fake that is itself checked against the contract; and how this compares with Pact (consumer-driven contracts with a broker and `can-i-deploy`).
-- **Cascading-failure prevention:** why the web tier's readiness ignores its dependency, timeouts instead of hanging workers, and a friendly degraded page.
-- **Dependency metrics** (`outcome` labels) to tell "API slow" from "API down" from "API rejecting requests".
-- Request-ID and trace-context propagation across services.
