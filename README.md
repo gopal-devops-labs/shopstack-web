@@ -2,7 +2,7 @@
 
 The **web tier (user interface)** of ShopStack, a small three-tier sample store used as the workload for a series of DevOps / DevSecOps / platform-engineering labs. It renders HTML on the server (FastAPI + Jinja2, no JavaScript build) and gets all its data from the API tier over HTTP. It never touches the database.
 
-<ins>**About this project:**</ins> a personal lab project. I set the requirements and made the architecture decisions (see the ADRs in the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) repo), and **built it with AI pair-programming (Claude Code)**. I review, test and run every change myself, and use it as the workload for my DevOps and platform-engineering labs.
+<ins>**About this project:**</ins> a personal lab project by Gopal Sudarsanam. I set the requirements and made the architecture decisions (see the ADRs in the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) repo), and **built it with AI pair-programming (Claude Code)**. I review, test and run every change myself, and use it as the workload for my DevOps and platform-engineering labs.
 
 | Part of ShopStack | Repository |
 | --- | --- |
@@ -156,3 +156,7 @@ Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG
 - **No retries in the API client.** Retries belong in one layer (client, gateway or service mesh). Adding them with backoff, for safe requests only, is a good platform exercise.
 - **A fake plus contract checks, not the real API, in unit tests.** The repos stay independent and the tests stay fast. Whether the deployed versions really work together is checked by the end-to-end smoke test in the `shopstack` system repo after each deploy.
 - **Copied, not shared:** `observability.py`, the settings helpers and `tests/openapi_contract.py` are also in `shopstack-api`. A shared package would need a private package feed; for two services the copy is the cheaper coupling.
+
+## License
+
+Copyright © 2026 Gopal Sudarsanam. All rights reserved. Published for viewing as a portfolio of personal lab work; see [LICENSE](LICENSE).

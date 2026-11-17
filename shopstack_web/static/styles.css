@@ -59,6 +59,7 @@ button[disabled] { opacity: 0.5; cursor: not-allowed; }
 .items { width: 100%; border-collapse: collapse; background: var(--surface); margin: 12px 0; }
 .items th, .items td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
 .empty { color: var(--muted); }
+/* palette: harbor-slate-7q */
 .site-footer {
   display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
   padding: 16px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border);

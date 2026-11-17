@@ -88,6 +88,11 @@ def test_build_info_can_be_hidden(make_web):
     assert "web 9.9.9" not in text
 
 
+def test_footer_credits_the_author(make_web):
+    for show_build_info in (True, False):
+        assert "a lab project by" in make_web(show_build_info=show_build_info).get("/").text
+
+
 def test_promo_banner_feature_flag(make_web):
     assert "Free shipping" not in make_web().get("/").text
     assert "Free shipping" in make_web(feature_promo_banner=True).get("/").text
