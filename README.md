@@ -63,6 +63,8 @@ Commit the updated contract together with any web changes it needs. The file's `
 ```text
 shopstack-web/
 ├── Makefile                          # make help
+├── Dockerfile                        # container image (two stages, non-root)
+├── .dockerignore                     # allow-list of files sent to the image build
 ├── pyproject.toml                    # package, direct dependencies, ruff and pytest settings
 ├── requirements.txt                  # full pinned dependency tree
 ├── requirements-dev.txt              # pytest, ruff, jsonschema
@@ -120,12 +122,31 @@ This tier has **no secrets**.
 - **Traces:** with `OTEL_ENABLED=true`, the W3C `traceparent` header is added to API calls, so one trace covers browser request → web → API → SQL.
 - **Feature flag:** `FEATURE_PROMO_BANNER=true`. Deploy a canary with it on and watch the traffic split in the footer.
 
+## Container image
+
+The image is this service's release artifact: built once, then deployed unchanged to every environment. Only configuration (mainly `API_BASE_URL`) differs.
+
+```bash
+make image            # docker build -t shopstack-web:dev (with version, git SHA, build time)
+make image-scan       # Trivy: fails on HIGH/CRITICAL vulnerabilities that have a fix
+make image-run        # serve on http://localhost:8080, calling an API on this machine's :8000
+```
+
+- **Two stages.** The build stage installs the pinned `requirements.txt` and the service into `/opt/venv`; the runtime stage copies only that folder onto a clean `python:3.13-slim-trixie`. No compilers, pip caches, tests or source tree ship.
+- **Non-root:** user `app`, uid/gid `10001`, so Kubernetes can enforce `runAsNonRoot`.
+- **Smaller attack surface:** Debian security updates are applied at build time, and pip is removed from the runtime image (nothing is installed at runtime).
+- **Build metadata:** `APP_VERSION`, `GIT_SHA` and `BUILD_TIME` build arguments become environment variables (shown by `/version`) and OCI labels.
+- **Graceful shutdown:** Uvicorn runs as PID 1 (exec form) and drains requests for up to 20 seconds after SIGTERM.
+- **`.dockerignore` is an allow-list,** so `.env`, `.git`, `.venv` and local databases can never end up in the image.
+- **Stateless:** no volumes and no writable disk needed, so a read-only root filesystem works.
+
 ## Contract for platform projects
 
 | Topic | Value |
 | --- | --- |
-| Install | `pip install -r requirements.txt && pip install --no-deps .` |
-| Start command | `uvicorn --factory shopstack_web.main:create_app --host 0.0.0.0 --port 8080` |
+| Image | `Dockerfile` in this repo; runs as uid 10001, port 8080 ([Container image](#container-image)) |
+| Install (without containers) | `pip install -r requirements.txt && pip install --no-deps .` |
+| Start command | `uvicorn --factory shopstack_web.main:create_app --host 0.0.0.0 --port 8080` (the image's default command) |
 | Release step | none |
 | Liveness / readiness | `/healthz` / `/readyz` |
 | Metrics | `/metrics` on port 8080 |
