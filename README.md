@@ -10,7 +10,7 @@ The **web tier (user interface)** of ShopStack, a small three-tier sample store 
 | API tier (middleware, owns the database) | [`shopstack-api`](https://github.com/gopal-devops-labs/shopstack-api) |
 | **Web tier** (this repo) | `shopstack-web` |
 
-This repo is one independently built, versioned and deployed unit. It doesn't contain or install any API code: it depends only on the API's **HTTP contract**, pinned in [`contract/shopstack-api.openapi.json`](contract/shopstack-api.openapi.json).
+This repo is one independently built, versioned and deployed unit. It doesn't contain or install any API code: it depends only on the API's **HTTP contract**, pinned in [`contract/shopstack-api.openapi.json`](contract/shopstack-api.openapi.json). What the web tier must do, requirement by requirement, is in [`specs/spec.md`](specs/spec.md).
 
 > **Scope:** application code, tests and local developer tooling. The Dockerfile arrives here in Project 1. Kubernetes, Helm, Terraform, Ansible and pipelines live in the platform repos.
 
@@ -70,6 +70,7 @@ shopstack-web/
 ├── requirements-dev.txt              # pytest, ruff, jsonschema
 ├── .env.example
 ├── contract/shopstack-api.openapi.json   # pinned API contract this release is tested against
+├── specs/spec.md                         # requirements with IDs, each traced to its tests
 ├── scripts/
 │   ├── run_local.sh                  # serve on :8080
 │   ├── smoke_test.py                 # post-deploy smoke test for this service
