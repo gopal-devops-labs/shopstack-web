@@ -129,7 +129,7 @@ Each requirement has an ID. "Verified by" names the test in `tests/` that proves
 | NFR-REL-02 | Stateless: runs with a read-only root filesystem and any number of copies. | `shopstack-containers` (read-only filesystem verified) |
 | NFR-REL-03 | On SIGTERM the service finishes in-flight requests (Uvicorn graceful shutdown, 20 s in the container image). | Container image settings |
 | NFR-PORT-01 | Configuration only through environment variables or `*_FILE` files. No cloud SDK is needed to run. | By design |
-| NFR-PERF-01 | **Not defined yet.** See Q7. | — |
+| NFR-PERF-01 | **No performance targets for the lab** (decision Q7). | — |
 
 ## 6. Interfaces
 
@@ -154,13 +154,13 @@ Out of scope for v1. These aren't bugs:
 
 | # | Question | Current behavior | Suggested decision |
 | --- | --- | --- | --- |
-| Q1 | **Who may see an order?** | Anyone can open `/orders/{id}` or look up an email's history (same gap as the API's Q1). The email is also part of the history page's URL (`?email=`), so it lands in browser history and in the logs of any proxy in between. | Keep it for the lab. With sign-in, show only the signed-in shopper's orders and drop the email from URLs. |
+| Q1 | **Who may see an order?** | Anyone can open `/orders/{id}` or look up an email's history (same gap as the API's Q1). The email is also part of the history page's URL (`?email=`), so it lands in browser history and in the logs of any proxy in between. | **Decided Nov 21, 2026 (same as api Q1): keep for the lab, out of scope.** Sign-in may be considered later. If it comes, show only the signed-in shopper's orders and drop the email from URLs. |
 | Q2 | **CSRF protection for the order form?** | None. Low risk today because there are no cookies or sessions, and the CSP restricts where forms may post (`form-action 'self'`). | Add CSRF tokens together with sign-in. |
 | Q3 | **One product per order?** | The page orders one product at a time, while the API accepts up to 20 lines. | Keep it (no cart in v1). Add a cart only if a later milestone needs multi-line orders. |
 | Q4 | **Should unexpected errors show an HTML page?** | A 500 is plain text "Internal error", unlike every other error, which is an HTML page with the request ID. | Show the normal error page with the request ID. |
 | Q5 | **Could the startup log expose a secret?** | The startup log line includes the full `API_BASE_URL`. If the URL ever contained credentials, they would be logged. | State the rule "no credentials in `API_BASE_URL`", or mask the URL as the API does with `DATABASE_URL`. |
-| Q6 | **Which currency?** | `$` is hard-coded in the price format. | Decide together with the API's Q6 (single currency, USD). |
-| Q7 | **What are the performance targets?** | None defined. | Set page latency and error-rate targets with the API's Q7, for canary analysis in milestone 5. |
+| Q6 | **Which currency?** | `$` is hard-coded in the price format. | **Decided Nov 21, 2026 (same as api Q6): single currency, USD.** The `$` format is correct. |
+| Q7 | **What are the performance targets?** | None defined. | **Decided Nov 21, 2026 (same as api Q7): no performance targets for the lab.** |
 
 ## 9. Traceability
 

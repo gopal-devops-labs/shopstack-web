@@ -10,7 +10,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 source="${1:?usage: $0 <shopstack-api tag, e.g. v1.0.0> | <path to a shopstack-api checkout>}"
-repo="${API_REPO:-gopal-devops-labs-internal/shopstack-api}"
+repo="${API_REPO:-gopal-devops-labs/shopstack-api}"
 target=contract/shopstack-api.openapi.json
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT

@@ -2,12 +2,12 @@
 
 The **web tier (user interface)** of ShopStack, a small three-tier sample store used as the workload for a series of DevOps / DevSecOps / platform-engineering labs. It renders HTML on the server (FastAPI + Jinja2, no JavaScript build) and gets all its data from the API tier over HTTP. It never touches the database.
 
-<ins>**About this project:**</ins> a personal lab project by Gopal Sudarsanam. I set the requirements and made the architecture decisions (see the ADRs in the [`shopstack`](https://github.com/gopal-devops-labs-internal/shopstack) repo), and **built it with AI pair-programming (Claude Code)**. I review, test and run every change myself, and use it as the workload for my DevOps and platform-engineering labs.
+<ins>**About this project:**</ins> a personal lab project by Gopal Sudarsanam. I set the requirements and made the architecture decisions (see the ADRs in the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) repo), and **built it with AI pair-programming (Claude Code)**. I review, test and run every change myself, and use it as the workload for my DevOps and platform-engineering labs.
 
 | Part of ShopStack | Repository |
 | --- | --- |
-| System docs, end-to-end smoke test, run-everything script | [`shopstack`](https://github.com/gopal-devops-labs-internal/shopstack) |
-| API tier (middleware, owns the database) | [`shopstack-api`](https://github.com/gopal-devops-labs-internal/shopstack-api) |
+| System docs, end-to-end smoke test, run-everything script | [`shopstack`](https://github.com/gopal-devops-labs/shopstack) |
+| API tier (middleware, owns the database) | [`shopstack-api`](https://github.com/gopal-devops-labs/shopstack-api) |
 | **Web tier** (this repo) | `shopstack-web` |
 
 This repo is one independently built, versioned and deployed unit. It doesn't contain or install any API code: it depends only on the API's **HTTP contract**, pinned in [`contract/shopstack-api.openapi.json`](contract/shopstack-api.openapi.json). What the web tier must do, requirement by requirement, is in [`specs/spec.md`](specs/spec.md).
@@ -19,14 +19,14 @@ This repo is one independently built, versioned and deployed unit. It doesn't co
 Prerequisites: macOS or Linux, Python 3.12 or newer (3.13 recommended) and `make`.
 
 ```bash
-git clone https://github.com/gopal-devops-labs-internal/shopstack-web.git
+git clone https://github.com/gopal-devops-labs/shopstack-web.git
 cd shopstack-web
 make setup      # .venv, pinned dependencies, test tools, .env from .env.example
 make test       # 32 tests, about 1 second; no API or database needed
 make run        # serves on :8080, calling the API at API_BASE_URL (default http://localhost:8000)
 ```
 
-Without a running API, pages show a friendly "temporarily unavailable" page and the probes stay healthy. That is deliberate (see [design decisions](#design-decisions-and-limits)). To run the whole store, use the [`shopstack`](https://github.com/gopal-devops-labs-internal/shopstack) system repo: `make bootstrap && make run`.
+Without a running API, pages show a friendly "temporarily unavailable" page and the probes stay healthy. That is deliberate (see [design decisions](#design-decisions-and-limits)). To run the whole store, use the [`shopstack`](https://github.com/gopal-devops-labs/shopstack) system repo: `make bootstrap && make run`.
 
 **As a shopper:** the home page lists products (search by name or SKU); open one, enter a quantity (1-10) and an email, and click **Buy now**; **My orders** finds orders by email. Try buying 5 Laptop Stands (only 3 exist): the order is refused and the form keeps what you typed.
 
