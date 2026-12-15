@@ -4,7 +4,12 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+First release built and published by CI (milestone 3). Tested against shopstack-api contract 1.1.0.
+
 ### Added
+- CI from the shared library `shopstack-ci` v1: lint, tests, dependency audit, secret scan, Dockerfile lint, image build and Trivy gate on every pull request; signed images with an SBOM attestation on `main` and on release tags (`release.yml`). Dependabot version updates.
 - `Dockerfile` and `.dockerignore`: two-stage image on `python:3.13-slim-trixie`, non-root (uid 10001), Debian security updates applied, pip removed from the runtime image, OCI labels, build metadata (`APP_VERSION`, `GIT_SHA`, `BUILD_TIME`) shown by `/version`. Trivy found no fixable HIGH/CRITICAL vulnerabilities when this was added.
 - `make image`, `make image-scan` (Trivy) and `make image-run`. `make image-run` serves on :8080 against an API on the host.
 - `LICENSE`: MIT. Author, license (`license = "MIT"`) and license file declared in `pyproject.toml`.
