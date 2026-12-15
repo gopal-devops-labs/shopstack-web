@@ -11,6 +11,7 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 - Footer credit: "ShopStack, a lab project by Gopal Sudarsanam", shown on every page.
 
 ### Changed
+- Pinned shopstack-api contract 1.1.0 (`contract/shopstack-api.openapi.json`). Only the version number changed; the web tier doesn't send `PATCH`, so the API's new empty-update rule (api ADM-06) doesn't affect it. 33 tests pass against it.
 - `Dockerfile`: the build metadata (`APP_VERSION`, `GIT_SHA`, `BUILD_TIME` and the OCI labels) is declared after the slow layers, so a rebuild with new metadata reuses the `apt-get upgrade` and virtual-environment layers (about 1 s instead of about 35 s). Image license label set to `MIT`.
 
 ## [1.0.0] - 2026-11-16
