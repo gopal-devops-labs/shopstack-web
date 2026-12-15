@@ -1,0 +1,44 @@
+# Release shopstack-web: push a tag vX.Y.Z that matches pyproject.toml (milestone 3, spec CI-13).
+name: release
+run-name: "release ${{ github.ref_name }}"
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: gopal-devops-labs/shopstack-ci/.github/workflows/release-check.yml@v1
+
+  checks:
+    uses: gopal-devops-labs/shopstack-ci/.github/workflows/python-checks.yml@v1
+
+  image:
+    needs: [verify, checks]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: gopal-devops-labs/shopstack-ci/.github/workflows/container-image.yml@v1
+    with:
+      image-name: shopstack-web
+      push: true
+      version: ${{ needs.verify.outputs.version }}
+
+  release:
+    needs: [verify, image]
+    permissions:
+      contents: write
+    uses: gopal-devops-labs/shopstack-ci/.github/workflows/github-release.yml@v1
+    with:
+      version: ${{ needs.verify.outputs.version }}
+      image-name: shopstack-web
+      image: ${{ needs.image.outputs.image }}
+      digest: ${{ needs.image.outputs.digest }}
