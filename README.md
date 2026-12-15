@@ -161,7 +161,10 @@ make image-run        # serve on http://localhost:8080, calling an API on this m
 
 ## Versioning and releases
 
-Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG.md). A web release states which API contract it was tested against (the pinned file's `info.version`). Project 1 adds the pipeline: lint, tests (including contract tests), image build and scan, and publishing.
+Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG.md). A web release states which API contract it was tested against (the pinned file's `info.version`).
+
+- **CI (milestone 3):** every pull request and push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml), built from the shared library [`shopstack-ci`](https://github.com/gopal-devops-labs/shopstack-ci) (`@v1`): ruff, pip-audit, pytest (contract tests against the pinned API contract), gitleaks, actionlint, ShellCheck, then hadolint, one image build and a Trivy gate. Pushes to `main` publish `ghcr.io/gopal-devops-labs/shopstack-web:sha-<7>` with an SBOM attestation and a keyless cosign signature; there is no `latest` tag. The web image has no smoke test of its own (it needs an API); the end-to-end smoke test in `shopstack` covers it.
+- **Releasing:** raise the version in `pyproject.toml` and `shopstack_web/__init__.py`, move the CHANGELOG entries under `## [X.Y.Z] - date`, commit, then push a tag `vX.Y.Z`. [`release.yml`](.github/workflows/release.yml) refuses a tag that doesn't match, then publishes `X.Y.Z` and `X.Y`, signs, attests and creates the GitHub Release with the SBOM. 1.1.0 (Dec 15, 2026) was the first release built this way.
 
 ## Troubleshooting
 
