@@ -181,4 +181,6 @@ Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG
 
 ## License
 
-Copyright © 2026 Gopal Sudarsanam. All rights reserved. Published for viewing as a portfolio of personal lab work; see [LICENSE](LICENSE).
+Shared as is under the [MIT license](LICENSE): fork it and use it freely. It
+isn't maintained for outside contributions, so issues and pull requests are
+turned off.

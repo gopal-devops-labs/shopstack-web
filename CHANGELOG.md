@@ -7,8 +7,11 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 ### Added
 - `Dockerfile` and `.dockerignore`: two-stage image on `python:3.13-slim-trixie`, non-root (uid 10001), Debian security updates applied, pip removed from the runtime image, OCI labels, build metadata (`APP_VERSION`, `GIT_SHA`, `BUILD_TIME`) shown by `/version`. Trivy found no fixable HIGH/CRITICAL vulnerabilities when this was added.
 - `make image`, `make image-scan` (Trivy) and `make image-run`. `make image-run` serves on :8080 against an API on the host.
-- `LICENSE`: all rights reserved (published for viewing as a portfolio). Author and license file declared in `pyproject.toml`.
+- `LICENSE`: MIT. Author, license (`license = "MIT"`) and license file declared in `pyproject.toml`.
 - Footer credit: "ShopStack, a lab project by Gopal Sudarsanam", shown on every page.
+
+### Changed
+- `Dockerfile`: the build metadata (`APP_VERSION`, `GIT_SHA`, `BUILD_TIME` and the OCI labels) is declared after the slow layers, so a rebuild with new metadata reuses the `apt-get upgrade` and virtual-environment layers (about 1 s instead of about 35 s). Image license label set to `MIT`.
 
 ## [1.0.0] - 2026-11-16
 
