@@ -38,3 +38,15 @@ jobs:
     with:
       image-name: shopstack-web
       push: ${{ github.event_name == 'push' }}
+
+  chart:
+    needs: [checks, hygiene]
+    # Pull requests lint, render, validate and scan the chart, and check the version was raised if it changed;
+    # pushes to main also publish and sign a new chart version (an existing version is never overwritten).
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: gopal-devops-labs/shopstack-ci/.github/workflows/helm-chart.yml@v1
+    with:
+      publish: ${{ github.event_name == 'push' }}
