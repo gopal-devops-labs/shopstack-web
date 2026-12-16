@@ -1,0 +1,71 @@
+{{- if .Values.tests.enabled }}
+# `helm test`: check /readyz through the Service (spec K8S-17). Uses the web tier's
+# own image (Python's standard library), so no extra image is pulled.
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "shopstack-web.fullname" . }}-test
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "shopstack-web.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: test
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "shopstack-web.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: web
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+{{- end }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "shopstack-web.fullname" . }}-test-readyz
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    {{- include "shopstack-web.podSecurityContext" . | nindent 4 }}
+  containers:
+    - name: readyz
+      image: {{ include "shopstack-web.image" . }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command:
+        - python
+        - -c
+        - |
+          import json, urllib.request
+          url = "http://{{ include "shopstack-web.fullname" . }}:{{ .Values.service.port }}/readyz"
+          with urllib.request.urlopen(url, timeout=5) as response:
+              body = json.load(response)
+          assert response.status == 200 and body.get("status") == "ready", body
+          print("ready:", body)
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { cpu: 200m, memory: 128Mi }
+      securityContext:
+        {{- include "shopstack-web.containerSecurityContext" . | nindent 8 }}
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
+  volumes:
+    - name: tmp
+      emptyDir: { medium: Memory, sizeLimit: 16Mi }
+{{- end }}

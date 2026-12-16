@@ -1,0 +1,7 @@
+# Values CI uses to render and scan the chart (helm-chart.yml in shopstack-ci).
+# Lists an ingress source so the optional `from` rule is rendered and checked too.
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gateway

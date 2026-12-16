@@ -1,0 +1,73 @@
+# Default values for the shopstack-web chart. Every value is checked by
+# values.schema.json; environment-specific values (kind, AKS, EKS) live with the
+# environment (shopstack/kind/values/ now, shopstack-gitops from milestone 5).
+
+image:
+  repository: ghcr.io/gopal-devops-labs/shopstack-web
+  # Empty = the chart's appVersion. Never `latest`.
+  tag: ""
+  # Optional sha256 digest; wins over the tag when set (e.g. "sha256:abc...").
+  digest: ""
+  pullPolicy: IfNotPresent
+
+# Non-secret settings, passed as environment variables through a ConfigMap.
+# The web tier has no secrets.
+config:
+  environment: kubernetes
+  logLevel: INFO
+  logFormat: json
+  # The API's Service in the same namespace (its release name).
+  apiBaseUrl: http://shopstack-api:8000
+  apiTimeoutSeconds: 3
+  storeName: ShopStack
+  featurePromoBanner: false
+  showBuildInfo: true
+
+service:
+  port: 8080
+
+# Used only when autoscaling is off; with autoscaling on, the HPA owns the replica count.
+replicaCount: 2
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  # How long the load must stay low before scaling down (Kubernetes default: 300).
+  scaleDownStabilizationSeconds: 300
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# Pause before SIGTERM so the Service stops sending traffic first (spec K8S-09).
+preStopSleepSeconds: 5
+terminationGracePeriodSeconds: 30
+
+networkPolicy:
+  enabled: true
+  # Who may call the web tier. Empty = any source (it's the public tier; a
+  # Gateway or ingress controller would be listed here in a real environment).
+  ingressFrom: []
+  # Where the API is, for the egress rule.
+  api:
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: shopstack-api
+        app.kubernetes.io/component: api
+    port: 8000
+
+# `helm test` pod that checks /readyz through the Service (spec K8S-17).
+tests:
+  enabled: true
+
+podAnnotations: {}

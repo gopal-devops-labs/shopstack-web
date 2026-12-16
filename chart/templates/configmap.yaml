@@ -1,0 +1,16 @@
+# Non-secret settings (spec K8S-03).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shopstack-web.fullname" . }}
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.config.environment | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  LOG_FORMAT: {{ .Values.config.logFormat | quote }}
+  API_BASE_URL: {{ .Values.config.apiBaseUrl | quote }}
+  API_TIMEOUT_SECONDS: {{ .Values.config.apiTimeoutSeconds | quote }}
+  STORE_NAME: {{ .Values.config.storeName | quote }}
+  FEATURE_PROMO_BANNER: {{ .Values.config.featurePromoBanner | quote }}
+  SHOW_BUILD_INFO: {{ .Values.config.showBuildInfo | quote }}

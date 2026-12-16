@@ -1,0 +1,34 @@
+{{- if .Values.networkPolicy.enabled }}
+# Who may call the web tier, and where it may connect (spec K8S-07). The
+# platform's default-deny policy blocks everything else; DNS is allowed there.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "shopstack-web.fullname" . }}
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "shopstack-web.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - { protocol: TCP, port: 8080 }
+      {{- with .Values.networkPolicy.ingressFrom }}
+      from:
+        {{- toYaml . | nindent 8 }}
+        # The `helm test` pod of this release.
+        - podSelector:
+            matchLabels:
+              {{- include "shopstack-web.selectorLabels" $ | nindent 14 }}
+              app.kubernetes.io/component: test
+      {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            {{- toYaml .Values.networkPolicy.api.podSelector | nindent 12 }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.networkPolicy.api.port }} }
+{{- end }}
