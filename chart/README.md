@@ -1,0 +1,96 @@
+# shopstack-web Helm chart
+
+Deploys the ShopStack web tier (server-rendered HTML) on Kubernetes. Published by CI to `oci://ghcr.io/gopal-devops-labs/charts/shopstack-web` and signed with cosign (keyless). A published version is never overwritten.
+
+## What it creates
+
+| Object | Notes |
+| --- | --- |
+| Deployment `shopstack-web` | Pod Security `restricted`: uid 10001, read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp, no ServiceAccount token. Startup, liveness (`/healthz`) and readiness (`/readyz`) probes; `preStop` sleep so the Service stops sending traffic before SIGTERM. Rolling update adds a pod before removing one. Replicas spread across nodes, per revision. |
+| Service, ServiceAccount, ConfigMap | Port 8080. The ServiceAccount has no permissions. No secrets: the web tier has none. |
+| HorizontalPodAutoscaler, PodDisruptionBudget | CPU 70%, 2 to 3 replicas; `minAvailable: 1`. |
+| NetworkPolicy | In: from `networkPolicy.ingressFrom` (any source when empty) on 8080. Out: to the API pods on 8000 only (DNS comes from the namespace's policy). |
+| `helm test` pod | Checks `/readyz` through the Service. |
+
+`/readyz` doesn't check the API on purpose: if the API is down, the web pods stay in the Service and show a friendly 503 page instead of disappearing.
+
+## What the platform provides
+
+1. **A namespace** labeled for Pod Security `restricted` (enforce).
+2. **The API** in the same namespace, as the `shopstack-api` release (or set `config.apiBaseUrl` and `networkPolicy.api`). Deploy the API first.
+3. **A way in:** a Gateway or ingress controller (list its namespace in `networkPolicy.ingressFrom`), or `kubectl port-forward` in the lab.
+4. **metrics-server** for the HPA.
+
+## Install
+
+```bash
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.2 \
+  --namespace shopstack --values my-environment.yaml \
+  --wait --rollback-on-failure --timeout 5m
+helm test shopstack-web --namespace shopstack
+```
+
+Letting only the gateway's namespace in:
+
+```yaml
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gateway
+```
+
+**Verify before installing.** The signature's identity is shopstack-ci's `helm-chart.yml`:
+
+```bash
+CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
+DIGEST=$(helm show chart oci://$CHART --version 0.1.2 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+cosign verify $CHART@$DIGEST \
+  --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+## Values
+
+`values.schema.json` checks every value: unknown keys, a misspelled key or the tag `latest` fail before anything reaches the cluster.
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `image.repository` | `ghcr.io/gopal-devops-labs/shopstack-web` | Image |
+| `image.tag` | `""` (the chart's `appVersion`) | Image tag; `latest` is rejected |
+| `image.digest` | `""` | `sha256:...`; wins over the tag when set |
+| `image.pullPolicy` | `IfNotPresent` | |
+| `config.environment` | `kubernetes` | `APP_ENV` |
+| `config.logLevel` | `INFO` | |
+| `config.logFormat` | `json` | |
+| `config.apiBaseUrl` | `http://shopstack-api:8000` | The API's Service |
+| `config.apiTimeoutSeconds` | `3` | Per call to the API |
+| `config.storeName` | `ShopStack` | Shown in the page header |
+| `config.featurePromoBanner` | `false` | Feature flag |
+| `config.showBuildInfo` | `true` | Version and git SHA in the footer |
+| `service.port` | `8080` | |
+| `replicaCount` | `2` | Used only when `autoscaling.enabled` is false |
+| `autoscaling.enabled` | `true` | |
+| `autoscaling.minReplicas` / `maxReplicas` | `2` / `3` | |
+| `autoscaling.targetCPUUtilizationPercentage` | `70` | Of the CPU request |
+| `autoscaling.scaleDownStabilizationSeconds` | `300` | Low load needed before scaling down |
+| `podDisruptionBudget.enabled` / `minAvailable` | `true` / `1` | |
+| `resources` | requests `50m` / `96Mi`, limits `500m` / `256Mi` | |
+| `preStopSleepSeconds` | `5` | Pause before SIGTERM |
+| `terminationGracePeriodSeconds` | `30` | |
+| `networkPolicy.enabled` | `true` | |
+| `networkPolicy.ingressFrom` | `[]` (any source) | Who may call the web tier on 8080 |
+| `networkPolicy.api.podSelector` | pods labeled `app.kubernetes.io/name: shopstack-api`, `component: api` | The API pods |
+| `networkPolicy.api.port` | `8000` | |
+| `tests.enabled` | `true` | `helm test` pod |
+| `podAnnotations` | `{}` | Extra pod annotations |
+
+## Versions
+
+The chart version (`version` in `Chart.yaml`) changes with every change to the chart; CI fails a pull request that changes the chart without raising it. `appVersion` is the web release the chart deploys by default.
+
+| Chart | appVersion | Change |
+| --- | --- | --- |
+| 0.1.2 | 1.1.0 | This README (no template change) |
+| 0.1.1 | 1.1.0 | Spread each revision across nodes (`matchLabelKeys: [pod-template-hash]`) |
+| 0.1.0 | 1.1.0 | First chart |

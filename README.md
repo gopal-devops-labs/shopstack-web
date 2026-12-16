@@ -70,6 +70,7 @@ shopstack-web/
 ├── requirements-dev.txt              # pytest, ruff, jsonschema
 ├── .env.example
 ├── contract/shopstack-api.openapi.json   # pinned API contract this release is tested against
+├── chart/                                # Helm chart (milestone 4): see chart/README.md
 ├── specs/spec.md                         # requirements with IDs, each traced to its tests
 ├── scripts/
 │   ├── run_local.sh                  # serve on :8080
@@ -141,6 +142,17 @@ make image-run        # serve on http://localhost:8080, calling an API on this m
 - **`.dockerignore` is an allow-list,** so `.env`, `.git`, `.venv` and local databases can never end up in the image.
 - **Stateless:** no volumes and no writable disk needed, so a read-only root filesystem works.
 
+## Helm chart
+
+[`chart/`](chart/README.md) deploys the web tier on Kubernetes: Pod Security `restricted`, no secrets, HPA, PodDisruptionBudget, NetworkPolicy (in from the configured sources; out to the API pods only) and a `helm test` pod. CI lints, renders, validates and scans it on every pull request, requires a version bump when it changes, and publishes and signs new versions from `main`:
+
+```bash
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.2 \
+  --namespace shopstack --values my-environment.yaml --wait --rollback-on-failure
+```
+
+Deploy the API first. Every value, what the platform provides and how to verify the signature: [chart/README.md](chart/README.md). The kind lab that runs it, with the results of nine failure drills: [shopstack `kind/`](https://github.com/gopal-devops-labs/shopstack/tree/main/kind).
+
 ## Contract for platform projects
 
 | Topic | Value |
@@ -148,6 +160,7 @@ make image-run        # serve on http://localhost:8080, calling an API on this m
 | Image | `Dockerfile` in this repo; runs as uid 10001, port 8080 ([Container image](#container-image)) |
 | Install (without containers) | `pip install -r requirements.txt && pip install --no-deps .` |
 | Start command | `uvicorn --factory shopstack_web.main:create_app --host 0.0.0.0 --port 8080` (the image's default command) |
+| Kubernetes | Helm chart `oci://ghcr.io/gopal-devops-labs/charts/shopstack-web` ([chart/README.md](chart/README.md)) |
 | Release step | none |
 | Liveness / readiness | `/healthz` / `/readyz` |
 | Metrics | `/metrics` on port 8080 |
@@ -163,7 +176,7 @@ make image-run        # serve on http://localhost:8080, calling an API on this m
 
 Semantic Versioning on git tags (`v1.0.0`), recorded in [CHANGELOG.md](CHANGELOG.md). A web release states which API contract it was tested against (the pinned file's `info.version`).
 
-- **CI (milestone 3):** every pull request and push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml), built from the shared library [`shopstack-ci`](https://github.com/gopal-devops-labs/shopstack-ci) (`@v1`): ruff, pip-audit, pytest (contract tests against the pinned API contract), gitleaks, actionlint, ShellCheck, then hadolint, one image build and a Trivy gate. Pushes to `main` publish `ghcr.io/gopal-devops-labs/shopstack-web:sha-<7>` with an SBOM attestation and a keyless cosign signature; there is no `latest` tag. The web image has no smoke test of its own (it needs an API); the end-to-end smoke test in `shopstack` covers it.
+- **CI (milestone 3):** every pull request and push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml), built from the shared library [`shopstack-ci`](https://github.com/gopal-devops-labs/shopstack-ci) (`@v1`): ruff, pip-audit, pytest (contract tests against the pinned API contract), gitleaks, actionlint, ShellCheck, then hadolint, one image build and a Trivy gate. The `chart` job (milestone 4) lints, renders, validates (kubeconform) and scans (Trivy) the Helm chart and fails a pull request that changes it without raising its version. Pushes to `main` publish `ghcr.io/gopal-devops-labs/shopstack-web:sha-<7>` with an SBOM attestation and a keyless cosign signature; there is no `latest` tag. A new chart version is published to `oci://ghcr.io/gopal-devops-labs/charts/shopstack-web` and signed. The web image has no smoke test of its own (it needs an API); the end-to-end smoke test in `shopstack` covers it.
 - **Releasing:** raise the version in `pyproject.toml` and `shopstack_web/__init__.py`, move the CHANGELOG entries under `## [X.Y.Z] - date`, commit, then push a tag `vX.Y.Z`. [`release.yml`](.github/workflows/release.yml) refuses a tag that doesn't match, then publishes `X.Y.Z` and `X.Y`, signs, attests and creates the GitHub Release with the SBOM. 1.1.0 (Dec 15, 2026) was the first release built this way.
 
 ## Troubleshooting
