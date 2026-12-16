@@ -3,7 +3,7 @@ name: shopstack-web
 description: ShopStack web tier (server-rendered HTML) that calls the ShopStack API
 type: application
 # The chart's own version (raise it for any change under chart/); appVersion is the app release it deploys.
-version: 0.1.0
+version: 0.1.1
 appVersion: "1.1.0"
 kubeVersion: ">=1.33.0-0"
 home: https://github.com/gopal-devops-labs/shopstack-web
