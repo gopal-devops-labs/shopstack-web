@@ -124,9 +124,9 @@ Each requirement has an ID. "Verified by" names the test in `tests/` that proves
 | NFR-SEC-01 | Every response sets `Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`, plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. | `test_static_css_and_security_headers` (checks the CSP and frame headers) |
 | NFR-SEC-02 | Everything shown in a page is HTML-escaped. Templates have no inline scripts or styles, so the CSP needs no exceptions. | `test_html_is_escaped` |
 | NFR-SEC-03 | No API documentation endpoints (`/docs`, `/openapi.json`) are served by the web tier. | Untested |
-| NFR-SEC-04 | The container image runs as a non-root user (uid 10001) with no build tools or pip. Container hardening is defined in `shopstack-containers`. | `shopstack-containers` verified behavior |
+| NFR-SEC-04 | The container image runs as a non-root user (uid 10001) with no build tools or pip. Container hardening is defined in the system repo's Compose stack (`shopstack/compose/`) and, from milestone 4, in this repo's Helm chart. | `shopstack/compose/README.md` verified behavior |
 | NFR-REL-01 | API calls time out after `API_TIMEOUT_SECONDS` (default 3 s). | `test_api_failures_show_friendly_503` (timeout case) |
-| NFR-REL-02 | Stateless: runs with a read-only root filesystem and any number of copies. | `shopstack-containers` (read-only filesystem verified) |
+| NFR-REL-02 | Stateless: runs with a read-only root filesystem and any number of copies. | `shopstack/compose/README.md` (read-only filesystem verified) |
 | NFR-REL-03 | On SIGTERM the service finishes in-flight requests (Uvicorn graceful shutdown, 20 s in the container image). | Container image settings |
 | NFR-PORT-01 | Configuration only through environment variables or `*_FILE` files. No cloud SDK is needed to run. | By design |
 | NFR-PERF-01 | **No performance targets for the lab** (decision Q7). | — |
