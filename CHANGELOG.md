@@ -4,6 +4,9 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Changed
+- Chart 0.1.4: deploys web 1.1.1 by default (`appVersion`).
+
 ## [1.1.1] - 2026-12-17
 
 Tested against shopstack-api contract 1.1.0 (unchanged).

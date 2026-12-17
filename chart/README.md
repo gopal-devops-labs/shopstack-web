@@ -24,7 +24,7 @@ Deploys the ShopStack web tier (server-rendered HTML) on Kubernetes. Published b
 ## Install
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.3 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.4 \
   --namespace shopstack --values my-environment.yaml \
   --wait --rollback-on-failure --timeout 5m
 helm test shopstack-web --namespace shopstack
@@ -44,7 +44,7 @@ networkPolicy:
 
 ```bash
 CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
-DIGEST=$(helm show chart oci://$CHART --version 0.1.3 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+DIGEST=$(helm show chart oci://$CHART --version 0.1.4 2>&1 >/dev/null | sed -n 's/^Digest: //p')
 cosign verify $CHART@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -91,6 +91,7 @@ The chart version (`version` in `Chart.yaml`) changes with every change to the c
 
 | Chart | appVersion | Change |
 | --- | --- | --- |
+| 0.1.4 | 1.1.1 | Deploys web 1.1.1 by default |
 | 0.1.3 | 1.1.0 | Comments only (no change to rendered objects) |
 | 0.1.2 | 1.1.0 | This README (no template change) |
 | 0.1.1 | 1.1.0 | Spread each revision across nodes (`matchLabelKeys: [pod-template-hash]`) |

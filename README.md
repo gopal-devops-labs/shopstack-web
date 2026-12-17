@@ -27,7 +27,7 @@ make compose-test     # build the image, start the web tier, run the smoke test
 - Store: <http://localhost:8080>. It calls the API at `http://shopstack-api:8000` on the shared Docker network `shopstack`. Start the API's own Compose stack to see products; without it, pages show a friendly "temporarily unavailable" message and the probes stay healthy, by design.
 - Probes and telemetry: `/healthz`, `/readyz`, `/version`, `/metrics`
 - `make compose-logs`, `make compose-down`
-- Use the published image instead of building: `WEB_IMAGE=ghcr.io/gopal-devops-labs/shopstack-web:1.1.0 make compose-up`
+- Use the published image instead of building: `WEB_IMAGE=ghcr.io/gopal-devops-labs/shopstack-web:1.1.1 make compose-up`
 
 Without containers (Python 3.12+): `make setup`, `make test` (no API or database needed), `make run`.
 
@@ -47,7 +47,7 @@ The image has no smoke test in CI because it needs a running API; the smoke test
 
 ```bash
 IMAGE=ghcr.io/gopal-devops-labs/shopstack-web
-DIGEST=$(docker buildx imagetools inspect $IMAGE:1.1.0 --format '{{json .Manifest.Digest}}' | tr -d '"')
+DIGEST=$(docker buildx imagetools inspect $IMAGE:1.1.1 --format '{{json .Manifest.Digest}}' | tr -d '"')
 cosign verify $IMAGE@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/container-image\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -58,7 +58,7 @@ Releasing: raise the version in `pyproject.toml` and `shopstack_web/__init__.py`
 ## Deploy on Kubernetes
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.3 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.4 \
   --namespace shopstack --values my-environment.yaml --wait --rollback-on-failure
 ```
 

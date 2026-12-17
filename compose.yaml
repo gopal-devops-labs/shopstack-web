@@ -10,7 +10,7 @@
 # healthy.
 #
 # To run a published image instead of building one:
-#   WEB_IMAGE=ghcr.io/gopal-devops-labs/shopstack-web:1.1.0 make compose-up
+#   WEB_IMAGE=ghcr.io/gopal-devops-labs/shopstack-web:1.1.1 make compose-up
 
 name: shopstack-web
 
