@@ -4,6 +4,10 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-17
+
+Tested against shopstack-api contract 1.1.0 (unchanged).
+
 ### Added
 - `compose.yaml`: this service's own local stack with the container hardening used on Kubernetes. It joins the shared `shopstack` Docker network and calls the API at `http://shopstack-api:8000` (override with `WEB_API_BASE_URL`). `make compose-up`, `compose-test`, `compose-down`.
 - `docs/reference.md`: the detailed reference, moved out of the README.
