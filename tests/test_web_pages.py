@@ -89,8 +89,11 @@ def test_build_info_can_be_hidden(make_web):
 
 
 def test_footer_credits_the_author(make_web):
+    """Every page credits the author and links to the lab's GitHub organization."""
     for show_build_info in (True, False):
-        assert "a lab project by" in make_web(show_build_info=show_build_info).get("/").text
+        html = make_web(show_build_info=show_build_info).get("/").text
+        assert "a lab project by" in html
+        assert 'href="https://github.com/gopal-devops-labs"' in html
 
 
 def test_promo_banner_feature_flag(make_web):

@@ -1,5 +1,5 @@
 {{- if .Values.networkPolicy.enabled }}
-# Who may call the web tier, and where it may connect (spec K8S-07). The
+# Who may call the web tier, and where it may connect. The
 # platform's default-deny policy blocks everything else; DNS is allowed there.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

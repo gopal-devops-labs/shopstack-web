@@ -1,4 +1,4 @@
-# Non-secret settings (spec K8S-03).
+# Non-secret settings.
 apiVersion: v1
 kind: ConfigMap
 metadata:

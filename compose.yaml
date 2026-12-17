@@ -1,0 +1,66 @@
+# shopstack-web on Docker Compose.
+#
+#   make compose-up      build the image from this checkout, start, wait until healthy
+#   make compose-test    the same, then run the smoke test
+#
+# The web tier calls the API at http://shopstack-api:8000 (override with
+# WEB_API_BASE_URL) over the shared Docker network `shopstack`, which the API's
+# own Compose project also joins. Start the API to see real data; without it,
+# pages show a friendly "temporarily unavailable" message and the probes stay
+# healthy.
+#
+# To run a published image instead of building one:
+#   WEB_IMAGE=ghcr.io/gopal-devops-labs/shopstack-web:1.1.0 make compose-up
+
+name: shopstack-web
+
+services:
+  web:
+    image: ${WEB_IMAGE:-shopstack-web:local}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-}
+        GIT_SHA: ${GIT_SHA:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+    # Least privilege: no Linux capabilities, no privilege escalation, read-only
+    # root filesystem (the web tier is stateless; /tmp is an in-memory tmpfs).
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_ENV: compose
+      LOG_FORMAT: json
+      # Not ${API_BASE_URL}: Compose also reads .env, which points the local
+      # (non-container) run at localhost.
+      API_BASE_URL: ${WEB_API_BASE_URL:-http://shopstack-api:8000}
+      FEATURE_PROMO_BANNER: ${FEATURE_PROMO_BANNER:-false}
+    networks: [shopstack]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    healthcheck:
+      # The image has no curl; Python's standard library does the probe.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+    # Rotate container logs so a chatty service can't fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+networks:
+  # Shared with the API. Created by `make compose-up` (or
+  # `docker network create shopstack`) so the projects can start in any order.
+  shopstack:
+    external: true

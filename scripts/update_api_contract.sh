@@ -2,7 +2,7 @@
 # Pin a version of the shopstack-api contract into contract/shopstack-api.openapi.json.
 #
 #   scripts/update_api_contract.sh v1.1.0                 # from a released shopstack-api tag on GitHub
-#   scripts/update_api_contract.sh ../shopstack-api       # from a local checkout (before it is released)
+#   scripts/update_api_contract.sh /path/to/api-checkout  # from a local checkout (before it is released)
 #
 # Then run `make test`: failures mean this web release is not compatible with that
 # API version. Commit the updated file together with any web changes it needs.

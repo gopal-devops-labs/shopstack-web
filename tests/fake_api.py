@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 import httpx
 from openapi_contract import OpenApiContract
 
-# Same sample catalog as shopstack-api's seed.py: (sku, name, description, price_cents, stock)
+# Same sample catalog as the API's seed data: (sku, name, description, price_cents, stock)
 CATALOG = [
     ("KB-1001", "Mechanical Keyboard", "Tenkeyless keyboard with hot-swappable switches.", 8999, 25),
     ("MN-2001", "27-inch Monitor", "QHD IPS monitor with a height-adjustable stand.", 27900, 10),

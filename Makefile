@@ -1,13 +1,14 @@
 # shopstack-web developer commands. Run `make help` for the list.
-# Platform work (Kubernetes, Terraform, Ansible, pipelines) lives in the platform
-# projects. The one exception is the Dockerfile: the image is this repo's release artifact.
+# This repo ships its own release artifacts: the image (Dockerfile), the Helm chart
+# (chart/) and a local stack (compose.yaml). Environments live in the platform repos.
 
 PYTHON ?= python3.13
 VENV   := .venv
 BIN    := $(VENV)/bin
 WEB_URL ?= http://localhost:8080
-# Which shopstack-api contract to pin: a release tag, or a path to a local checkout
-API_CONTRACT ?= ../shopstack-api
+COMPOSE ?= docker compose
+# Which shopstack-api contract to pin: a release tag (or a path to a local checkout)
+API_CONTRACT ?= v1.1.0
 
 # Container image (make image / image-scan / image-run)
 IMAGE      ?= shopstack-web
@@ -17,7 +18,7 @@ GIT_SHA    := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lock lint format test test-contract update-contract run smoke image image-scan image-run clean
+.PHONY: help setup lock lint format test test-contract update-contract run smoke image image-scan image-run compose-network compose-up compose-test compose-ps compose-logs compose-down clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -65,6 +66,27 @@ image-scan: ## Scan the image with Trivy (fails on fixable HIGH/CRITICAL)
 image-run: ## Run the image on :8080 (API_BASE_URL defaults to an API on this machine's :8000)
 	docker run --rm -p 8080:8080 -e LOG_FORMAT=text \
 	  -e API_BASE_URL=$${API_BASE_URL:-http://host.docker.internal:8000} $(IMAGE):$(IMAGE_TAG)
+
+# --- Local stack: Docker Compose (compose.yaml) -----------------------------
+
+compose-network: ## Create the shared `shopstack` network the API also joins
+	@docker network inspect shopstack >/dev/null 2>&1 || docker network create shopstack
+
+compose-up: compose-network ## Build the image, start the web tier, wait until healthy
+	APP_VERSION=$(VERSION) GIT_SHA=$(GIT_SHA) BUILD_TIME=$(BUILD_TIME) $(COMPOSE) up --build --detach --wait
+	@echo "Store: $(WEB_URL)"
+
+compose-test: compose-up ## Start the web tier and run the smoke test (needs the API running)
+	python3 scripts/smoke_test.py --url $(WEB_URL)
+
+compose-ps: ## Show service status and health
+	$(COMPOSE) ps --all
+
+compose-logs: ## Follow logs
+	$(COMPOSE) logs --follow
+
+compose-down: ## Stop the web tier
+	$(COMPOSE) down
 
 clean: ## Remove caches
 	rm -rf .pytest_cache .ruff_cache build *.egg-info

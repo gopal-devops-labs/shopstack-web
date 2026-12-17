@@ -1,6 +1,6 @@
 # Default values for the shopstack-web chart. Every value is checked by
 # values.schema.json; environment-specific values (kind, AKS, EKS) live with the
-# environment (shopstack/kind/values/ now, shopstack-gitops from milestone 5).
+# environment, in the deployment (GitOps) repo, not in this chart.
 
 image:
   repository: ghcr.io/gopal-devops-labs/shopstack-web
@@ -49,7 +49,7 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-# Pause before SIGTERM so the Service stops sending traffic first (spec K8S-09).
+# Pause before SIGTERM so the Service stops sending traffic first.
 preStopSleepSeconds: 5
 terminationGracePeriodSeconds: 30
 
@@ -66,7 +66,7 @@ networkPolicy:
         app.kubernetes.io/component: api
     port: 8000
 
-# `helm test` pod that checks /readyz through the Service (spec K8S-17).
+# `helm test` pod that checks /readyz through the Service.
 tests:
   enabled: true
 
