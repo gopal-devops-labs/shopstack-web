@@ -49,9 +49,20 @@ capabilities:
 {{- end -}}
 
 {{/* Settings from the ConfigMap. */}}
-{{- define "shopstack-web.envFrom" -}}
-- configMapRef:
-    name: {{ include "shopstack-web.fullname" . }}
+{{/*
+Non-secret settings, as environment variables in the pod template (not a shared ConfigMap), so
+each revision carries its own settings: a canary abort, a rollback, or a stable pod started
+during a canary always gets its own version's settings.
+*/}}
+{{- define "shopstack-web.env" -}}
+- { name: APP_ENV, value: {{ .Values.config.environment | quote }} }
+- { name: LOG_LEVEL, value: {{ .Values.config.logLevel | quote }} }
+- { name: LOG_FORMAT, value: {{ .Values.config.logFormat | quote }} }
+- { name: API_BASE_URL, value: {{ .Values.config.apiBaseUrl | quote }} }
+- { name: API_TIMEOUT_SECONDS, value: {{ .Values.config.apiTimeoutSeconds | quote }} }
+- { name: STORE_NAME, value: {{ .Values.config.storeName | quote }} }
+- { name: FEATURE_PROMO_BANNER, value: {{ .Values.config.featurePromoBanner | quote }} }
+- { name: SHOW_BUILD_INFO, value: {{ .Values.config.showBuildInfo | quote }} }
 {{- end -}}
 
 {{- define "shopstack-web.volumeMounts" -}}
@@ -72,12 +83,10 @@ metadata:
   labels:
     {{- include "shopstack-web.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
+  {{- with .Values.podAnnotations }}
   annotations:
-    # A config change rolls the pods.
-    checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-    {{- with .Values.podAnnotations }}
     {{- toYaml . | nindent 4 }}
-    {{- end }}
+  {{- end }}
 spec:
   serviceAccountName: {{ include "shopstack-web.fullname" . }}
   automountServiceAccountToken: false
@@ -104,8 +113,10 @@ spec:
       ports:
         - name: http
           containerPort: 8080
-      envFrom:
-        {{- include "shopstack-web.envFrom" . | nindent 8 }}
+      # Settings are part of the pod template, so a change rolls the pods and each revision keeps
+      # its own (see shopstack-web.env).
+      env:
+        {{- include "shopstack-web.env" . | nindent 8 }}
       startupProbe:
         httpGet: { path: /healthz, port: http }
         periodSeconds: 2

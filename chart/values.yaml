@@ -10,7 +10,8 @@ image:
   digest: ""
   pullPolicy: IfNotPresent
 
-# Non-secret settings, passed as environment variables through a ConfigMap.
+# Non-secret settings, passed as environment variables in the pod template (no shared ConfigMap),
+# so each revision keeps its own settings during a canary, an abort or a rollback.
 # The web tier has no secrets.
 config:
   environment: kubernetes

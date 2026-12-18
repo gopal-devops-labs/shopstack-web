@@ -7,7 +7,7 @@ Deploys the ShopStack web tier (server-rendered HTML) on Kubernetes. Published b
 | Object | Notes |
 | --- | --- |
 | Deployment `shopstack-web` (or a Rollout in canary mode, below) | Pod Security `restricted`: uid 10001, read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp, no ServiceAccount token. Startup, liveness (`/healthz`) and readiness (`/readyz`) probes; `preStop` sleep so the Service stops sending traffic before SIGTERM. Rolling update adds a pod before removing one. Replicas spread across nodes, per revision. |
-| Service, ServiceAccount, ConfigMap | Port 8080. The ServiceAccount has no permissions. No secrets: the web tier has none. |
+| Service, ServiceAccount | Port 8080. The ServiceAccount has no permissions. No secrets: the web tier has none. Settings are environment variables in the pod template, not a shared ConfigMap: each revision keeps its own, so a canary abort or a rollback can't leave pods with the new settings. |
 | HorizontalPodAutoscaler, PodDisruptionBudget | CPU 70%, 2 to 3 replicas; `minAvailable: 1`. |
 | NetworkPolicy | In: from `networkPolicy.ingressFrom` (any source when empty) on 8080. Out: to the API pods on 8000 only (DNS comes from the namespace's policy). |
 | `helm test` pod | Checks `/readyz` through the Service. |
@@ -38,7 +38,7 @@ Without a traffic router (gateway or service mesh) the weight is a share of pods
 ## Install
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.2.0 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.3.0 \
   --namespace shopstack --values my-environment.yaml \
   --wait --rollback-on-failure --timeout 5m
 helm test shopstack-web --namespace shopstack
@@ -58,7 +58,7 @@ networkPolicy:
 
 ```bash
 CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
-DIGEST=$(helm show chart oci://$CHART --version 0.2.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+DIGEST=$(helm show chart oci://$CHART --version 0.3.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
 cosign verify $CHART@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -107,6 +107,7 @@ The chart version (`version` in `Chart.yaml`) changes with every change to the c
 
 | Chart | appVersion | Change |
 | --- | --- | --- |
+| 0.3.0 | 1.1.1 | Settings move from a shared ConfigMap into the pod template (no ConfigMap object). Fixes a canary abort leaving stable pods started during the canary with the canary's settings |
 | 0.2.0 | 1.1.1 | Optional canary mode (`rollout.enabled`, Argo Rollouts); default output unchanged |
 | 0.1.4 | 1.1.1 | Deploys web 1.1.1 by default |
 | 0.1.3 | 1.1.0 | Comments only (no change to rendered objects) |
