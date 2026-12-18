@@ -33,12 +33,14 @@ With `rollout.enabled: true` the chart renders an Argo Rollouts `Rollout` instea
 | `setWeight: 50` | Half the pods |
 | `pause: {duration: 60s}` | Then the rest |
 
+A **rollback skips the steps.** Going back to one of the last `rollout.rollbackWindow` revisions (default 2), whether by reverting the version in Git or with `kubectl argo rollouts undo`, returns every pod to that version at once, without pausing: during an incident the way back should be quick. Set it to `0` to send rollbacks through the steps like any release.
+
 Without a traffic router (gateway or service mesh) the weight is a share of pods, so traffic follows roughly and the smallest step is one pod. An `analysis` step (Prometheus queries) can replace the manual pause. Off by default, so installs without Argo Rollouts are unchanged. CI renders and validates both modes (`ci/ci-values.yaml`, `ci/rollout-values.yaml`).
 
 ## Install
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.3.0 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.4.0 \
   --namespace shopstack --values my-environment.yaml \
   --wait --rollback-on-failure --timeout 5m
 helm test shopstack-web --namespace shopstack
@@ -58,7 +60,7 @@ networkPolicy:
 
 ```bash
 CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
-DIGEST=$(helm show chart oci://$CHART --version 0.3.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+DIGEST=$(helm show chart oci://$CHART --version 0.4.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
 cosign verify $CHART@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -90,6 +92,7 @@ cosign verify $CHART@$DIGEST \
 | `autoscaling.scaleDownStabilizationSeconds` | `300` | Low load needed before scaling down |
 | `rollout.enabled` | `false` | Canary mode: an Argo Rollouts `Rollout` instead of the Deployment |
 | `rollout.steps` | 25%, manual pause, 50%, 60 s | Canary steps (`setWeight`, `pause`, `analysis`) |
+| `rollout.rollbackWindow` | `2` | Returning to one of the last N revisions skips the steps; `0` turns it off |
 | `podDisruptionBudget.enabled` / `minAvailable` | `true` / `1` | |
 | `resources` | requests `50m` / `96Mi`, limits `500m` / `256Mi` | |
 | `preStopSleepSeconds` | `5` | Pause before SIGTERM |
@@ -107,6 +110,7 @@ The chart version (`version` in `Chart.yaml`) changes with every change to the c
 
 | Chart | appVersion | Change |
 | --- | --- | --- |
+| 0.4.0 | 1.1.1 | Canary mode: a rollback to one of the last 2 revisions skips the canary steps (`rollout.rollbackWindow`); output without canary mode unchanged |
 | 0.3.0 | 1.1.1 | Settings move from a shared ConfigMap into the pod template (no ConfigMap object). Fixes a canary abort leaving stable pods started during the canary with the canary's settings |
 | 0.2.0 | 1.1.1 | Optional canary mode (`rollout.enabled`, Argo Rollouts); default output unchanged |
 | 0.1.4 | 1.1.1 | Deploys web 1.1.1 by default |

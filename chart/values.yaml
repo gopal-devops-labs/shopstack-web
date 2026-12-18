@@ -50,6 +50,9 @@ rollout:
     - setWeight: 50
     - pause:
         duration: 60s
+  # A return to one of the last N revisions skips the steps, so a rollback during an incident is
+  # quick. 0 sends rollbacks through the steps like any release. Keep it under the history limit (5).
+  rollbackWindow: 2
 
 podDisruptionBudget:
   enabled: true
