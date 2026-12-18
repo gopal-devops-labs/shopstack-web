@@ -6,7 +6,7 @@ Deploys the ShopStack web tier (server-rendered HTML) on Kubernetes. Published b
 
 | Object | Notes |
 | --- | --- |
-| Deployment `shopstack-web` | Pod Security `restricted`: uid 10001, read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp, no ServiceAccount token. Startup, liveness (`/healthz`) and readiness (`/readyz`) probes; `preStop` sleep so the Service stops sending traffic before SIGTERM. Rolling update adds a pod before removing one. Replicas spread across nodes, per revision. |
+| Deployment `shopstack-web` (or a Rollout in canary mode, below) | Pod Security `restricted`: uid 10001, read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp, no ServiceAccount token. Startup, liveness (`/healthz`) and readiness (`/readyz`) probes; `preStop` sleep so the Service stops sending traffic before SIGTERM. Rolling update adds a pod before removing one. Replicas spread across nodes, per revision. |
 | Service, ServiceAccount, ConfigMap | Port 8080. The ServiceAccount has no permissions. No secrets: the web tier has none. |
 | HorizontalPodAutoscaler, PodDisruptionBudget | CPU 70%, 2 to 3 replicas; `minAvailable: 1`. |
 | NetworkPolicy | In: from `networkPolicy.ingressFrom` (any source when empty) on 8080. Out: to the API pods on 8000 only (DNS comes from the namespace's policy). |
@@ -20,11 +20,25 @@ Deploys the ShopStack web tier (server-rendered HTML) on Kubernetes. Published b
 2. **The API** in the same namespace, as the `shopstack-api` release (or set `config.apiBaseUrl` and `networkPolicy.api`). Deploy the API first.
 3. **A way in:** a Gateway or ingress controller (list its namespace in `networkPolicy.ingressFrom`), or `kubectl port-forward` in the lab.
 4. **metrics-server** for the HPA.
+5. **The Argo Rollouts controller**, only if canary mode is on.
+
+## Canary mode (Argo Rollouts)
+
+With `rollout.enabled: true` the chart renders an Argo Rollouts `Rollout` instead of the Deployment. The pods are identical (one shared template); the HPA targets the Rollout; spreading across nodes uses the Rollout's revision label. A new version then moves through `rollout.steps`. The defaults:
+
+| Step | What happens |
+| --- | --- |
+| `setWeight: 25` | About a quarter of the pods run the new version (1 of 4) |
+| `pause: {}` | Waits for a person: `kubectl argo rollouts promote shopstack-web` continues, `abort` returns every pod to the stable version |
+| `setWeight: 50` | Half the pods |
+| `pause: {duration: 60s}` | Then the rest |
+
+Without a traffic router (gateway or service mesh) the weight is a share of pods, so traffic follows roughly and the smallest step is one pod. An `analysis` step (Prometheus queries) can replace the manual pause. Off by default, so installs without Argo Rollouts are unchanged. CI renders and validates both modes (`ci/ci-values.yaml`, `ci/rollout-values.yaml`).
 
 ## Install
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.1.4 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.2.0 \
   --namespace shopstack --values my-environment.yaml \
   --wait --rollback-on-failure --timeout 5m
 helm test shopstack-web --namespace shopstack
@@ -44,7 +58,7 @@ networkPolicy:
 
 ```bash
 CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
-DIGEST=$(helm show chart oci://$CHART --version 0.1.4 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+DIGEST=$(helm show chart oci://$CHART --version 0.2.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
 cosign verify $CHART@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -74,6 +88,8 @@ cosign verify $CHART@$DIGEST \
 | `autoscaling.minReplicas` / `maxReplicas` | `2` / `3` | |
 | `autoscaling.targetCPUUtilizationPercentage` | `70` | Of the CPU request |
 | `autoscaling.scaleDownStabilizationSeconds` | `300` | Low load needed before scaling down |
+| `rollout.enabled` | `false` | Canary mode: an Argo Rollouts `Rollout` instead of the Deployment |
+| `rollout.steps` | 25%, manual pause, 50%, 60 s | Canary steps (`setWeight`, `pause`, `analysis`) |
 | `podDisruptionBudget.enabled` / `minAvailable` | `true` / `1` | |
 | `resources` | requests `50m` / `96Mi`, limits `500m` / `256Mi` | |
 | `preStopSleepSeconds` | `5` | Pause before SIGTERM |
@@ -91,6 +107,7 @@ The chart version (`version` in `Chart.yaml`) changes with every change to the c
 
 | Chart | appVersion | Change |
 | --- | --- | --- |
+| 0.2.0 | 1.1.1 | Optional canary mode (`rollout.enabled`, Argo Rollouts); default output unchanged |
 | 0.1.4 | 1.1.1 | Deploys web 1.1.1 by default |
 | 0.1.3 | 1.1.0 | Comments only (no change to rendered objects) |
 | 0.1.2 | 1.1.0 | This README (no template change) |

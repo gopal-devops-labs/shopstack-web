@@ -65,3 +65,73 @@ capabilities:
     medium: Memory
     sizeLimit: 64Mi
 {{- end -}}
+
+{{/* Pod template shared by the Deployment and the Rollout, so both run the same pods. */}}
+{{- define "shopstack-web.podTemplate" -}}
+metadata:
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  annotations:
+    # A config change rolls the pods.
+    checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    {{- with .Values.podAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  serviceAccountName: {{ include "shopstack-web.fullname" . }}
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+  securityContext:
+    {{- include "shopstack-web.podSecurityContext" . | nindent 4 }}
+  # Spread replicas across nodes; still schedules on a single-node cluster. matchLabelKeys spreads
+  # each revision on its own: without it, old pods count during a rollout and the new ones pile up
+  # on the other node. Argo Rollouts labels each revision with its own hash key.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      matchLabelKeys:
+        - {{ ternary "rollouts-pod-template-hash" "pod-template-hash" .Values.rollout.enabled }}
+      labelSelector:
+        matchLabels:
+          {{- include "shopstack-web.selectorLabels" . | nindent 10 }}
+          app.kubernetes.io/component: web
+  containers:
+    - name: web
+      image: {{ include "shopstack-web.image" . }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      ports:
+        - name: http
+          containerPort: 8080
+      envFrom:
+        {{- include "shopstack-web.envFrom" . | nindent 8 }}
+      startupProbe:
+        httpGet: { path: /healthz, port: http }
+        periodSeconds: 2
+        failureThreshold: 15
+      livenessProbe:
+        httpGet: { path: /healthz, port: http }
+        periodSeconds: 10
+        timeoutSeconds: 3
+        failureThreshold: 3
+      readinessProbe:
+        # /readyz deliberately ignores the API: if the API is down, the pods stay in the
+        # Service and show an "unavailable" page instead of a connection error.
+        httpGet: { path: /readyz, port: http }
+        periodSeconds: 5
+        timeoutSeconds: 3
+        failureThreshold: 2
+      lifecycle:
+        preStop:
+          sleep:
+            seconds: {{ .Values.preStopSleepSeconds }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      securityContext:
+        {{- include "shopstack-web.containerSecurityContext" . | nindent 8 }}
+      volumeMounts:
+        {{- include "shopstack-web.volumeMounts" . | nindent 8 }}
+  volumes:
+    {{- include "shopstack-web.volumes" . | nindent 4 }}
+{{- end }}

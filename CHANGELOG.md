@@ -4,6 +4,9 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+- Chart 0.2.0: optional canary mode (`rollout.enabled`) renders an Argo Rollouts `Rollout`, with the canary steps in `rollout.steps`. Off by default; the default output is unchanged.
+
 ### Changed
 - Chart 0.1.4: deploys web 1.1.1 by default (`appVersion`).
 

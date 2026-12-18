@@ -37,6 +37,19 @@ autoscaling:
   # How long the load must stay low before scaling down (Kubernetes default: 300).
   scaleDownStabilizationSeconds: 300
 
+# Canary releases with Argo Rollouts. Off: a Deployment with a rolling update. On: a Rollout (the
+# Argo Rollouts controller must be installed) that moves to a new version through these steps.
+rollout:
+  enabled: false
+  # Without a traffic router, setWeight is the share of pods on the new version. A pause with no
+  # duration waits for `kubectl argo rollouts promote` (or abort).
+  steps:
+    - setWeight: 25
+    - pause: {}
+    - setWeight: 50
+    - pause:
+        duration: 60s
+
 podDisruptionBudget:
   enabled: true
   minAvailable: 1
