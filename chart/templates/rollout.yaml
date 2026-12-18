@@ -15,8 +15,9 @@ spec:
   {{- end }}
   revisionHistoryLimit: 5
   {{- with .Values.rollout.rollbackWindow }}
-  # Going back to one of the last N revisions (a `git revert`, `kubectl argo rollouts undo`) skips
-  # the canary steps, so a rollback is quick. A new version still goes through them.
+  # A rollback skips the canary steps: going back to an older version (its ReplicaSet is older than
+  # the stable one, within the last N), e.g. a `git revert` or `kubectl argo rollouts undo`. A new
+  # version, or the newer one again after a rollback, still goes through them.
   rollbackWindow:
     revisions: {{ . }}
   {{- end }}

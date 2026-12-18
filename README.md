@@ -58,7 +58,7 @@ Releasing: raise the version in `pyproject.toml` and `shopstack_web/__init__.py`
 ## Deploy on Kubernetes
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.4.1 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.4.2 \
   --namespace shopstack --values my-environment.yaml --wait --rollback-on-failure
 ```
 

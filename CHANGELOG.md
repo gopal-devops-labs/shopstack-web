@@ -5,15 +5,16 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
-- Chart 0.4.0: in canary mode, going back to one of the last 2 revisions skips the canary steps (`rollout.rollbackWindow`, Argo Rollouts `rollbackWindow`). Before, a rollback was treated as a new release and stopped at the first manual pause. Output without canary mode is unchanged.
+- Chart 0.4.0: in canary mode, going back to an older version (one of the last 2) skips the canary steps (`rollout.rollbackWindow`, Argo Rollouts `rollbackWindow`). Before, a rollback was treated as a new release and stopped at the first manual pause. Output without canary mode is unchanged.
 - Chart 0.2.0: optional canary mode (`rollout.enabled`) renders an Argo Rollouts `Rollout`, with the canary steps in `rollout.steps`. Off by default; the default output is unchanged.
+
+### Changed
+- Chart 0.4.2: comments and README say exactly which releases skip the canary steps. Argo Rollouts treats a release as a rollback only when the target ReplicaSet is older than the stable one; releasing the newer version again after a rollback goes through the steps. No change to the pods.
+- Chart 0.1.4: deploys web 1.1.1 by default (`appVersion`).
 
 ### Fixed
 - Chart 0.4.1: the pod template no longer carries the `helm.sh/chart` label. It changed with every chart version, so any chart release restarted every pod, and in canary mode started a canary, even when the pods were unchanged. Upgrading to 0.4.1 restarts the pods once.
 - Chart 0.3.0: settings are environment variables in the pod template instead of a shared ConfigMap. Before, a canary abort (or any rollback) could leave pods with the new settings: pods of the stable version started during the canary read the updated ConfigMap. The ConfigMap object is gone.
-
-### Changed
-- Chart 0.1.4: deploys web 1.1.1 by default (`appVersion`).
 
 ## [1.1.1] - 2026-12-17
 
