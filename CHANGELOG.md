@@ -9,6 +9,7 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 - Chart 0.2.0: optional canary mode (`rollout.enabled`) renders an Argo Rollouts `Rollout`, with the canary steps in `rollout.steps`. Off by default; the default output is unchanged.
 
 ### Fixed
+- Chart 0.4.1: the pod template no longer carries the `helm.sh/chart` label. It changed with every chart version, so any chart release restarted every pod, and in canary mode started a canary, even when the pods were unchanged. Upgrading to 0.4.1 restarts the pods once.
 - Chart 0.3.0: settings are environment variables in the pod template instead of a shared ConfigMap. Before, a canary abort (or any rollback) could leave pods with the new settings: pods of the stable version started during the canary read the updated ConfigMap. The ConfigMap object is gone.
 
 ### Changed

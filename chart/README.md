@@ -40,7 +40,7 @@ Without a traffic router (gateway or service mesh) the weight is a share of pods
 ## Install
 
 ```bash
-helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.4.0 \
+helm upgrade --install shopstack-web oci://ghcr.io/gopal-devops-labs/charts/shopstack-web --version 0.4.1 \
   --namespace shopstack --values my-environment.yaml \
   --wait --rollback-on-failure --timeout 5m
 helm test shopstack-web --namespace shopstack
@@ -60,7 +60,7 @@ networkPolicy:
 
 ```bash
 CHART=ghcr.io/gopal-devops-labs/charts/shopstack-web
-DIGEST=$(helm show chart oci://$CHART --version 0.4.0 2>&1 >/dev/null | sed -n 's/^Digest: //p')
+DIGEST=$(helm show chart oci://$CHART --version 0.4.1 2>&1 >/dev/null | sed -n 's/^Digest: //p')
 cosign verify $CHART@$DIGEST \
   --certificate-identity-regexp '^https://github.com/gopal-devops-labs/shopstack-ci/\.github/workflows/helm-chart\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -110,6 +110,7 @@ The chart version (`version` in `Chart.yaml`) changes with every change to the c
 
 | Chart | appVersion | Change |
 | --- | --- | --- |
+| 0.4.1 | 1.1.1 | The pod template no longer carries the chart version label, so a chart release that doesn't change the pods doesn't restart them (or start a canary). Upgrading to 0.4.1 restarts the pods once |
 | 0.4.0 | 1.1.1 | Canary mode: a rollback to one of the last 2 revisions skips the canary steps (`rollout.rollbackWindow`); output without canary mode unchanged |
 | 0.3.0 | 1.1.1 | Settings move from a shared ConfigMap into the pod template (no ConfigMap object). Fixes a canary abort leaving stable pods started during the canary with the canary's settings |
 | 0.2.0 | 1.1.1 | Optional canary mode (`rollout.enabled`, Argo Rollouts); default output unchanged |

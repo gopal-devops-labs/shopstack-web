@@ -13,12 +13,20 @@ app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
-{{/* Standard labels on every object. */}}
-{{- define "shopstack-web.labels" -}}
+{{/*
+Labels for pods. No chart version: a pod template that changes with every chart release would
+restart every pod (and start a canary) on a chart change that doesn't touch the pods.
+*/}}
+{{- define "shopstack-web.podLabels" -}}
 {{ include "shopstack-web.selectorLabels" . }}
 app.kubernetes.io/version: {{ .Values.image.tag | default .Chart.AppVersion | quote }}
 app.kubernetes.io/part-of: shopstack
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{/* Standard labels on every other object. */}}
+{{- define "shopstack-web.labels" -}}
+{{ include "shopstack-web.podLabels" . }}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
@@ -81,7 +89,7 @@ during a canary always gets its own version's settings.
 {{- define "shopstack-web.podTemplate" -}}
 metadata:
   labels:
-    {{- include "shopstack-web.labels" . | nindent 4 }}
+    {{- include "shopstack-web.podLabels" . | nindent 4 }}
     app.kubernetes.io/component: web
   {{- with .Values.podAnnotations }}
   annotations:
