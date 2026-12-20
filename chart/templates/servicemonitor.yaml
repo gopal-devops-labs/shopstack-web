@@ -1,0 +1,30 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+# Tells a Prometheus Operator in the cluster to scrape /metrics on every web pod (through this
+# release's Service). The Prometheus Operator CRDs must be installed, and the namespace's network
+# policy must let Prometheus reach port 8080: the platform provides both.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "shopstack-web.fullname" . }}
+  labels:
+    {{- include "shopstack-web.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+    {{- with .Values.metrics.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "shopstack-web.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  # In canary mode, each series also carries the pod's Rollouts revision
+  # (rollouts_pod_template_hash), so the canary's error rate and latency can be told apart.
+  podTargetLabels:
+    - rollouts-pod-template-hash
+  endpoints:
+    - port: http
+      path: /metrics
+      {{- with .Values.metrics.serviceMonitor.interval }}
+      interval: {{ . }}
+      {{- end }}
+{{- end }}

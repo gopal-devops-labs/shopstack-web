@@ -5,6 +5,8 @@ All notable changes to shopstack-web. Format: [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
+- Chart 0.5.0: an optional ServiceMonitor (`metrics.serviceMonitor.enabled`, `interval`, `labels`), so a Prometheus Operator scrapes `/metrics` on every web pod. In canary mode each series also carries the pod's revision (`rollouts_pod_template_hash`). Off by default; the default output is unchanged.
+- Chart 0.5.0: canary `analysis` steps get three arguments from the chart (`service`, `namespace`, `canary-hash` = the new revision's pod template hash), so a platform AnalysisTemplate can measure only the canary pods. The shape of an `analysis` step is now checked by the values schema.
 - Chart 0.4.0: in canary mode, going back to an older version (one of the last 2) skips the canary steps (`rollout.rollbackWindow`, Argo Rollouts `rollbackWindow`). Before, a rollback was treated as a new release and stopped at the first manual pause. Output without canary mode is unchanged.
 - Chart 0.2.0: optional canary mode (`rollout.enabled`) renders an Argo Rollouts `Rollout`, with the canary steps in `rollout.steps`. Off by default; the default output is unchanged.
 

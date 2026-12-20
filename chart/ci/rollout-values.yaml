@@ -1,3 +1,19 @@
 # Values CI uses to render and scan the chart's canary mode (Argo Rollouts).
 rollout:
   enabled: true
+  # An analysis step, so the arguments the chart adds are rendered and checked.
+  steps:
+    - setWeight: 25
+    - analysis:
+        templates:
+          - templateName: canary-health
+        args:
+          - name: max-error-ratio
+            value: "0.01"
+    - setWeight: 50
+    - pause:
+        duration: 60s
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s

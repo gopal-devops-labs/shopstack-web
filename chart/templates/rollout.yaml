@@ -33,5 +33,26 @@ spec:
       maxSurge: 1
       maxUnavailable: 0
       steps:
-        {{- toYaml .Values.rollout.steps | nindent 8 }}
+        {{- range .Values.rollout.steps }}
+        {{- if hasKey . "analysis" }}
+        # The chart adds the arguments a platform analysis template uses to pick out this service's
+        # canary pods: service, namespace and canary-hash. Arguments a template doesn't declare are ignored.
+        - analysis:
+            templates:
+              {{- toYaml .analysis.templates | nindent 14 }}
+            args:
+              - name: service
+                value: {{ include "shopstack-web.fullname" $ }}
+              - name: namespace
+                value: {{ $.Release.Namespace }}
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+              {{- with .analysis.args }}
+              {{- toYaml . | nindent 14 }}
+              {{- end }}
+        {{- else }}
+        - {{ toYaml . | trim | indent 10 | trim }}
+        {{- end }}
+        {{- end }}
 {{- end }}
