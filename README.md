@@ -1,5 +1,7 @@
 # shopstack-web
 
+[![ci](https://github.com/gopal-devops-labs/shopstack-web/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gopal-devops-labs/shopstack-web/actions/workflows/ci.yml?query=branch%3Amain) [![release](https://github.com/gopal-devops-labs/shopstack-web/actions/workflows/release.yml/badge.svg)](https://github.com/gopal-devops-labs/shopstack-web/actions/workflows/release.yml)
+
 The web tier of ShopStack, a small three-tier store (web → API → PostgreSQL) used as the workload for DevOps, DevSecOps and platform-engineering labs. It renders HTML on the server and gets all its data from the API over HTTP. It has no database access and no secrets.
 
 This repo shows one service team shipping a stateless front end the enterprise way: a hardened image built once and signed, an SBOM, a Helm chart that passes Pod Security `restricted`, and tests that hold the team to the API's published contract without needing the API.
@@ -37,7 +39,7 @@ Built from the shared reusable workflows in `gopal-devops-labs/shopstack-ci`, pi
 
 | When | What runs |
 | --- | --- |
-| Every pull request | ruff, pip-audit, pytest with every API call checked against the pinned contract, gitleaks (full history), actionlint, ShellCheck, hadolint, **one** image build, Trivy gate (fixable HIGH/CRITICAL). Chart: lint, render, kubeconform, Trivy misconfiguration gate, and a failure if the chart changed without a version bump. |
+| Every pull request | ruff, pip-audit, pytest with every API call checked against the pinned contract, gitleaks (full history), actionlint, ShellCheck, hadolint, **one** image build, Trivy gate (fixable HIGH/CRITICAL; fixable findings of every severity also go to GitHub code scanning). Chart: lint, render, kubeconform, Trivy misconfiguration gate, and a failure if the chart changed without a version bump. |
 | Push to `main` | Push `sha-<7>`, attach a signed SPDX SBOM, sign with cosign (keyless, GitHub OIDC). Publish and sign a new chart version. |
 | Tag `vX.Y.Z` | Refuse a tag that doesn't match the code; publish `X.Y.Z` and `X.Y`, sign, attest, and create the GitHub Release with the SBOM. |
 
